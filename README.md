@@ -7,6 +7,14 @@ A portable digital oscilloscope built on the **CH32V307** RISC-V microcontroller
 ![Display](https://img.shields.io/badge/Display-ST7735R%20128x160-orange)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
+## Demo
+
+| Oscilloscope Display | Hardware Setup |
+|:---:|:---:|
+| ![Square wave capture](doc/1.jpg) | ![CH32V307 with KMR 1.8" display](doc/2.jpg) |
+
+*Square wave capture from JDS6600 at 5.98 kHz — showing waveform, frequency, Vpp, Vrms, duty cycle, and voltage measurements on the KMR 1.8" ST7735R display connected to the CH32V307 board.*
+
 ## Features
 
 ### Oscilloscope Mode
