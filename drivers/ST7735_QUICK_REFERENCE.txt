@@ -1,0 +1,141 @@
+/**
+ * @file    ST7735_QUICK_REFERENCE.txt
+ * @brief   Quick Reference for ST7735 Display Driver
+ */
+
+═══════════════════════════════════════════════════════════════════════════════
+                    ST7735R DISPLAY - QUICK REFERENCE
+═══════════════════════════════════════════════════════════════════════════════
+
+HARDWARE PINOUT
+───────────────────────────────────────────────────────────────────────────────
+Display Pin  │ CH32V307 Pin │ Function
+─────────────┼──────────────┼─────────────────────
+GND          │ GND          │ Ground reference
+VCC          │ 3.3V         │ Power supply
+SCK          │ PA5          │ SPI1 Clock
+MOSI         │ PA7          │ SPI1 Data Input
+CS           │ PC0          │ Chip Select
+DC           │ PC1          │ Data/Command selector
+RST          │ PC2          │ Hardware Reset
+
+DISPLAY SPECIFICATIONS
+───────────────────────────────────────────────────────────────────────────────
+Resolution:    128 × 160 pixels (portrait)
+Color Depth:   RGB565 (16-bit, 65,536 colors)
+Interface:     SPI (Serial Peripheral Interface)
+Controller:    ST7735R (Sitronix)
+Voltage:       3.3V logic level
+Backlight:     LED white (typically always-on or external PWM)
+
+INITIALIZATION
+───────────────────────────────────────────────────────────────────────────────
+int st7735_init(void);
+
+Call once in main() before any drawing. Sets up:
+  • SPI1 @ 5 MHz
+  • GPIO control pins (CS, DC, RST)
+  • Display controller registers
+  • Clears screen to black
+
+BASIC DRAWING API
+───────────────────────────────────────────────────────────────────────────────
+st7735_fill_screen(COLOR_BLACK);          /* Clear screen */
+st7735_draw_pixel(x, y, COLOR_WHITE);     /* Single pixel */
+st7735_fill_rect(x, y, w, h, COLOR_RED);  /* Filled rectangle */
+st7735_draw_line(x0, y0, x1, y1, COLOR_GREEN);  /* Line */
+
+PREDEFINED COLORS (RGB565 Format)
+───────────────────────────────────────────────────────────────────────────────
+COLOR_BLACK       0x0000
+COLOR_RED         0xF800
+COLOR_GREEN       0x07E0
+COLOR_BLUE        0x001F
+COLOR_WHITE       0xFFFF
+COLOR_CYAN        0x07FF
+COLOR_MAGENTA     0xF81F
+COLOR_YELLOW      0xFFE0
+COLOR_GRAY        0x8410
+
+WAVEFORM DISPLAY
+───────────────────────────────────────────────────────────────────────────────
+void st7735_plot_waveform(const uint16_t *samples, uint16_t num_samples,
+                          uint16_t line_color, uint16_t bg_color);
+
+Example:
+  uint16_t num_samples;
+  const uint16_t *lut = square_gen_get_lut(&num_samples);
+  st7735_plot_waveform(lut, num_samples, COLOR_CYAN, COLOR_BLACK);
+
+COORDINATE SYSTEM
+───────────────────────────────────────────────────────────────────────────────
+(0,0) ╔═══════════════════════════╗ (127,0)
+      ║                           ║
+      ║                           ║
+      ║        Display Area       ║  X: 0-127 (left to right)
+      ║                           ║  Y: 0-159 (top to bottom)
+      ║                           ║
+(0,159) ╚═══════════════════════════╝ (127,159)
+
+DISPLAY THREAD EXAMPLE (Waveform)
+───────────────────────────────────────────────────────────────────────────────
+static void display_thread(void *param) {
+    uint16_t num_samples;
+    const uint16_t *lut = square_gen_get_lut(&num_samples);
+
+    while (1) {
+        st7735_plot_waveform(lut, num_samples, COLOR_CYAN, COLOR_BLACK);
+        rt_thread_mdelay(100);  /* Update every 100ms = 10 Hz */
+    }
+}
+
+/* In main() */
+rt_thread_t t = rt_thread_create("display", display_thread, NULL,
+                                 2048, 10, 20);
+if (t != NULL) rt_thread_startup(t);
+
+PERFORMANCE
+───────────────────────────────────────────────────────────────────────────────
+Pixel draw:         ~5 µs (single point)
+Draw line:          ~1-10 µs per pixel
+Rectangle fill:     ~100 ms for full 128×160 @ 5MHz
+Waveform (160pts):  ~50 ms @ 5MHz
+SPI Speed:          5 MHz (PA5 SCK, PA7 MOSI)
+
+TROUBLESHOOTING
+───────────────────────────────────────────────────────────────────────────────
+Nothing displayed?
+  ✓ Check 3.3V power on VCC and GND connected
+  ✓ Check PA5, PA7 SPI pins
+  ✓ Check PC0, PC1, PC2 control pins
+  ✓ Try st7735_fill_screen(COLOR_WHITE) for 1 second
+  ✓ Check SPI prescaler (start slow: prescaler=16)
+
+Garbled/wrong colors?
+  ✓ Check DC pin signal with oscilloscope
+  ✓ Verify ST7735_COLMOD set to 0x05 (16-bit)
+  ✓ Check RGB565 color values
+
+Partial updates only?
+  ✓ Check window coordinates in st7735_set_window()
+  ✓ Verify x: 0-127, y: 0-159 boundaries
+  ✓ Verify st7735_write_data() byte count
+
+FILES & INCLUDES
+───────────────────────────────────────────────────────────────────────────────
+#include "drivers/drv_st7735.h"
+
+Driver Files:
+  • drivers/drv_st7735.h    (public API)
+  • drivers/drv_st7735.c    (implementation)
+  • drivers/ST7735_IMPLEMENTATION_GUIDE.md
+
+KEY SETTINGS
+───────────────────────────────────────────────────────────────────────────────
+Display dimensions: ST7735_WIDTH  128, ST7735_HEIGHT  160
+SPI prescaler:      SPI_BaudRatePrescaler_8  (5 MHz)
+Color format:       16-bit RGB565
+Orientation:        0° (portrait, no rotation)
+Display thread:     Priority 10, stack 2048 bytes, update 100ms
+
+═══════════════════════════════════════════════════════════════════════════════

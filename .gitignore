@@ -1,0 +1,19 @@
+# Build artifacts
+obj/
+*.o
+*.d
+*.elf
+*.hex
+*.bin
+*.map
+*.lst
+*.lss
+
+# IDE settings
+.settings/
+.project
+.cproject
+
+# OS junk
+Thumbs.db
+.DS_Store
